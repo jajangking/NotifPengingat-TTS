@@ -36,6 +36,7 @@ Tanpa "Notification access", sistem Android tidak mengizinkan aplikasi apa pun m
 - Kalau ingin suara hanya keluar saat headset/Bluetooth tersambung: `tts headset on` (default `off`, jadi selalu bersuara).
 - Mesin TTS harus tersedia di HP (di perangkat uji terdeteksi *Pengenalan dan Sintesis Ucapan dari Google*).
 - **Tab Suara**: pilih suara TTS, aktif/nonaktifkan TTS, filter hanya suara **Bahasa Indonesia (`id`)** (default aktif), tombol *Pakai suara ID* dan *Tes suara*.
+- Opsi **Kapan TTS bersuara**: `Selalu` / `Headset` (kabel atau Bluetooth) / **`Bluetooth saja`**. Notifikasi tetap tersimpan; suara hanya keluar saat perangkat yang dipilih tersambung. Berlaku juga untuk pengingat.
 - Kalau HP tidak punya suara `id`, matikan filter “Hanya Bahasa Indonesia” untuk melihat suara lain.
 - Volume mengikuti **volume media**, jadi naikkan volume media saat berkendara.
 
@@ -60,7 +61,7 @@ Perintah yang tersedia:
 | `reminder add --title X --note Y --time 19.00 [--repeat daily]` | Pengingat jam 19.00 / `--in 10` / `--at MILLIS`; ulang harian dengan `--repeat daily` |
 | `reminder fire ID` / `reminder delete ID` | Uji bunyi / hapus pengingat |
 | `tts on` / `tts off` | Aktif/nonaktifkan TTS |
-| `tts headset on\|off` | Suara hanya saat headset tersambung |
+| `tts headset always\|on\|bluetooth` | Selalu / headset (kabel/BT) / **khusus Bluetooth** |
 | `tts filter on\|off` | Aktif/nonaktifkan filter package |
 | `tts filter whatsapp` | Kembali ke WhatsApp saja |
 | `tts filter add --package com.whatsapp` | Tambah package yang boleh dibacakan |

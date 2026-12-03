@@ -114,7 +114,7 @@ class NotificationReaderService : NotificationListenerService() {
             } else {
                 Log.i(
                     TAG,
-                    "TTS dilewati: pkg=$sbn.packageName filter=$allowedByFilter bisaBicara=$canSpeakNow",
+                    "TTS dilewati: pkg=${sbn.packageName} filter=$allowedByFilter bisaBicara=$canSpeakNow",
                 )
             }
         }

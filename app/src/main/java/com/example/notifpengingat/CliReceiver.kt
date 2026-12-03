@@ -77,7 +77,8 @@ class CliReceiver : BroadcastReceiver() {
                     "reminder list | reminder add --title X [--note Y] [--repeat daily] " +
                     "(--time 19.00 | --in DETIK | --at MILLIS) | " +
                     "reminder fire ID | reminder delete ID | " +
-                    "tts on|off|status|headset on|off|filter on|off|whatsapp|add --package X|list | " +
+                    "tts on|off|status|headset always|on|bluetooth | " +
+                    "tts filter on|off|whatsapp|add --package X|list | " +
                     "tts voice list|set --name X|id | tts lang id|all | tts music pause|duck | tts test --text ...",
             )
 
@@ -188,14 +189,31 @@ class CliReceiver : BroadcastReceiver() {
                 }
 
                 "headset" -> {
-                    val value = parts.getOrNull(2)?.lowercase() == "on"
-                    AppSettings.setHeadsetOnly(context, value)
-                    log("tts headsetOnly=${if (value) "ON" else "OFF"}")
+                    val mode = when (parts.getOrNull(2)?.lowercase()) {
+                        "on" -> "headset"
+                        "off", "always" -> "always"
+                        "bluetooth", "bt" -> "bluetooth"
+                        else -> null
+                    }
+                    if (mode == null) {
+                        log("CMD: tts headset always | tts headset on | tts headset bluetooth")
+                    } else {
+                        AppSettings.setTtsHeadsetMode(context, mode)
+                        log(
+                            "tts headsetMode=$mode (${
+                                when (mode) {
+                                    "bluetooth" -> "hanya Bluetooth"
+                                    "headset" -> "headset kabel atau Bluetooth"
+                                    else -> "selalu bersuara"
+                                }
+                            })",
+                        )
+                    }
                 }
 
                 "status" -> log(
                     "ttsEnabled=${AppSettings.ttsEnabled(context)} " +
-                        "headsetOnly=${AppSettings.headsetOnly(context)} " +
+                        "headsetMode=${AppSettings.ttsHeadsetMode(context)} " +
                         "filter=${AppSettings.ttsFilterEnabled(context)} " +
                         "packages=${AppSettings.ttsPackages(context).joinToString()} " +
                         "langFilter=${AppSettings.ttsLanguageFilter(context)} " +

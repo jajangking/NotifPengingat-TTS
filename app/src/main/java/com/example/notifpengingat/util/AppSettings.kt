@@ -9,7 +9,8 @@ object AppSettings {
 
     private const val PREF_NAME = "settings"
     private const val KEY_TTS_ENABLED = "tts_enabled"
-    private const val KEY_TTS_HEADSET_ONLY = "tts_headset_only"
+    private const val KEY_TTS_HEADSET_ONLY = "tts_headset_only" // kompatibel dengan versi lama
+    private const val KEY_TTS_HEADSET_MODE = "tts_headset_mode" // always | headset | bluetooth
     private const val KEY_TTS_FILTER_ENABLED = "tts_filter_enabled"
     private const val KEY_TTS_PACKAGES = "tts_packages"
     private const val KEY_TTS_VOICE_NAME = "tts_voice_name"
@@ -28,11 +29,21 @@ object AppSettings {
         prefs(context).edit().putBoolean(KEY_TTS_ENABLED, enabled).apply()
     }
 
-    fun headsetOnly(context: Context): Boolean =
-        prefs(context).getBoolean(KEY_TTS_HEADSET_ONLY, false)
+    fun headsetOnly(context: Context): Boolean = ttsHeadsetMode(context) != "always"
 
     fun setHeadsetOnly(context: Context, enabled: Boolean) {
-        prefs(context).edit().putBoolean(KEY_TTS_HEADSET_ONLY, enabled).apply()
+        setTtsHeadsetMode(context, if (enabled) "headset" else "always")
+    }
+
+    /** always | headset (kabel/BT) | bluetooth (khusus BT) */
+    fun ttsHeadsetMode(context: Context): String {
+        val saved = prefs(context).getString(KEY_TTS_HEADSET_MODE, null)
+        if (saved != null) return saved
+        return if (prefs(context).getBoolean(KEY_TTS_HEADSET_ONLY, false)) "headset" else "always"
+    }
+
+    fun setTtsHeadsetMode(context: Context, mode: String) {
+        prefs(context).edit().putString(KEY_TTS_HEADSET_MODE, mode).apply()
     }
 
     /** Nama suara TTS yang dipilih (null = bawaan sistem). */
@@ -93,12 +104,19 @@ object AppSettings {
         if (!headsetOnly(context)) return true
 
         val audioManager = context.getSystemService(AudioManager::class.java)
-        val headsetTypes = setOf(
-            AudioDeviceInfo.TYPE_WIRED_HEADSET,
-            AudioDeviceInfo.TYPE_WIRED_HEADPHONES,
+        val outputs = audioManager.getDevices(AudioManager.GET_DEVICES_OUTPUTS)
+        val bluetoothTypes = setOf(
             AudioDeviceInfo.TYPE_BLUETOOTH_A2DP,
             AudioDeviceInfo.TYPE_BLUETOOTH_SCO,
         )
-        return audioManager.getDevices(AudioManager.GET_DEVICES_OUTPUTS).any { it.type in headsetTypes }
+        val headsetTypes = bluetoothTypes + setOf(
+            AudioDeviceInfo.TYPE_WIRED_HEADSET,
+            AudioDeviceInfo.TYPE_WIRED_HEADPHONES,
+        )
+        return when (ttsHeadsetMode(context)) {
+            "bluetooth" -> outputs.any { it.type in bluetoothTypes }
+            "headset" -> outputs.any { it.type in headsetTypes }
+            else -> true
+        }
     }
 }

@@ -17,6 +17,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.RadioButton
@@ -50,6 +51,7 @@ fun VoiceTab(viewModel: AppViewModel, modifier: Modifier = Modifier) {
     var langFilter by remember { mutableStateOf(AppSettings.ttsLanguageFilter(context)) }
     var ttsEnabled by remember { mutableStateOf(AppSettings.ttsEnabled(context)) }
     var musicPause by remember { mutableStateOf(AppSettings.ttsPauseMusic(context)) }
+    var headsetMode by remember { mutableStateOf(AppSettings.ttsHeadsetMode(context)) }
     val powerManager = context.getSystemService(PowerManager::class.java)
     var ignoringBattery by remember {
         mutableStateOf(powerManager.isIgnoringBatteryOptimizations(context.packageName))
@@ -194,6 +196,43 @@ fun VoiceTab(viewModel: AppViewModel, modifier: Modifier = Modifier) {
                 },
             ) {
                 Text("Tes suara")
+            }
+        }
+
+        Card(modifier = Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(16.dp)) {
+                Text("Kapan TTS bersuara", style = MaterialTheme.typography.bodyLarge)
+                Spacer(Modifier.height(8.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    FilterChip(
+                        selected = headsetMode == "always",
+                        onClick = {
+                            headsetMode = "always"
+                            AppSettings.setTtsHeadsetMode(context, "always")
+                        },
+                        label = { Text("Selalu") },
+                    )
+                    FilterChip(
+                        selected = headsetMode == "headset",
+                        onClick = {
+                            headsetMode = "headset"
+                            AppSettings.setTtsHeadsetMode(context, "headset")
+                        },
+                        label = { Text("Headset") },
+                    )
+                    FilterChip(
+                        selected = headsetMode == "bluetooth",
+                        onClick = {
+                            headsetMode = "bluetooth"
+                            AppSettings.setTtsHeadsetMode(context, "bluetooth")
+                        },
+                        label = { Text("Bluetooth saja") },
+                    )
+                }
+                Text(
+                    "Notifikasi tetap tersimpan; hanya suaranya yang menunggu perangkat terhubung.",
+                    style = MaterialTheme.typography.bodySmall,
+                )
             }
         }
 
