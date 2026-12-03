@@ -1,0 +1,89 @@
+# Baca Notif & Pengingat
+
+Aplikasi Android (Kotlin + Jetpack Compose) yang:
+
+1. **Membaca notifikasi masuk** (misalnya WhatsApp) melalui `NotificationListenerService`, lalu menyimpannya ke database lokal (Room). Ada tab **Notifikasi** dengan filter "WhatsApp saja".
+2. **Membacakan notifikasi dengan TTS** — setiap notifikasi masuk langsung dituturkan (nama aplikasi + judul + isi) lewat speaker/headset Bluetooth. Cocok dipakai saat berkendara tanpa membuka HP.
+3. **Membuat pengingat dengan input jam sederhana** (`19.00`, `21.00`) melalui `AlarmManager`. Saat jam tiba, muncul notifikasi **dan suara TTS**: *"Sekarang jam 19.00. Judul pengingat…"*. Kalau jam sudah lewat, otomatis dipasang besok. Ada juga tombol cepat `+5 menit` / `+1 jam`.
+4. **CLI lokal lewat adb shell** untuk melihat data, menambah pengingat, dan menguji TTS (hanya aktif di build debug).
+
+## Cara menjalankan
+
+1. Buka folder ini dengan **Android Studio** (Min SDK 26, target/compile SDK 36).
+2. Biarkan Gradle Sync selesai (wrapper akan mengunduh Gradle 8.13 otomatis).
+3. Jalankan ke emulator/HP via tombol **Run**.
+
+Atau lewat terminal (butuh Android SDK & `ANDROID_HOME`):
+
+```bash
+./gradlew assembleDebug
+adb install app/build/outputs/apk/debug/app-debug.apk
+```
+
+## Izin yang harus diaktifkan pengguna
+
+| Izin | Fungsi | Cara |
+| --- | --- | --- |
+| **Notification access** | Membaca isi notifikasi masuk | Tab Notifikasi → tombol "Buka pengaturan akses notifikasi" → aktifkan aplikasi ini |
+| **Post notifications** (Android 13+) | Menampilkan notifikasi pengingat | Diminta otomatis saat aplikasi dibuka |
+| **Alarm & reminder** (Android 12+) | Alarm tepat waktu | Tab Pengingat → tombol "Buka pengaturan alarm" bila muncul |
+
+Tanpa "Notification access", sistem Android tidak mengizinkan aplikasi apa pun membaca notifikasi — ini bukan bug, melainkan pembatasan keamanan Android.
+
+## TTS (baca notifikasi dengan suara)
+
+- Aktif **default**, dengan **filter WhatsApp saja** (paket `com.whatsapp` dan `com.whatsapp.w4b`). Notifikasi aplikasi lain tetap tersimpan di tab Notifikasi, tapi **tidak dibacakan**. Filter bisa dimatikan/diubah lewat chip di tab Notifikasi atau CLI.
+- Kalau ingin suara hanya keluar saat headset/Bluetooth tersambung: `tts headset on` (default `off`, jadi selalu bersuara).
+- Mesin TTS harus tersedia di HP (di perangkat uji terdeteksi *Pengenalan dan Sintesis Ucapan dari Google*).
+- **Tab Suara**: pilih suara TTS, aktif/nonaktifkan TTS, filter hanya suara **Bahasa Indonesia (`id`)** (default aktif), tombol *Pakai suara ID* dan *Tes suara*.
+- Kalau HP tidak punya suara `id`, matikan filter “Hanya Bahasa Indonesia” untuk melihat suara lain.
+- Volume mengikuti **volume media**, jadi naikkan volume media saat berkendara.
+
+## CLI lewat adb shell (debug build)
+
+Perintah dikirim sebagai broadcast. Gunakan flag `-f 0x01000000` dan bungkus perintah dengan tanda kutip di dalam `adb shell`:
+
+```bash
+adb -s 192.168.1.28:37487 shell 'am broadcast -a com.example.notifpengingat.CLI \
+  -f 0x01000000 --user 0 --es cmd "status"'
+adb -s 192.168.1.28:37487 logcat -d | grep NotifCLI
+```
+
+Perintah yang tersedia:
+
+| Perintah | Fungsi |
+| --- | --- |
+| `help` | Daftar perintah |
+| `status` | Status izin, jumlah notifikasi & pengingat |
+| `notif list [n]` / `notif clear` | Lihat / hapus notifikasi tersimpan |
+| `reminder list` | Lihat pengingat |
+| `reminder add --title X --note Y --time 19.00 [--repeat daily]` | Pengingat jam 19.00 / `--in 10` / `--at MILLIS`; ulang harian dengan `--repeat daily` |
+| `reminder fire ID` / `reminder delete ID` | Uji bunyi / hapus pengingat |
+| `tts on` / `tts off` | Aktif/nonaktifkan TTS |
+| `tts headset on\|off` | Suara hanya saat headset tersambung |
+| `tts filter on\|off` | Aktif/nonaktifkan filter package |
+| `tts filter whatsapp` | Kembali ke WhatsApp saja |
+| `tts filter add --package com.whatsapp` | Tambah package yang boleh dibacakan |
+| `tts filter list` | Lihat daftar package |
+| `tts music pause\|duck` | Musik dijeda / cuma dikecilkan saat TTS |
+| `tts lang id\|all` | Filter suara Indonesia / semua bahasa |
+| `tts voice list` | Daftar suara (sesuai filter bahasa) |
+| `tts voice set --name NAMA` | Pilih suara |
+| `tts voice id` | Otomatis pakai suara Indonesia terbaik |
+| `tts status` | Cek mesin TTS, suara, & filter |
+| `tts test --text "Halo"` | Uji membacakan teks |
+
+## Catatan
+
+- Isi notifikasi yang terbaca tergantung apa yang dikirim aplikasi pengirim di `Notification.extras`. Beberapa aplikasi menyembunyikan teks tertentu atau mengirim notifikasi tanpa judul.
+- Data notifikasi dan pengingat hanya disimpan lokal di perangkat (`notif-pengingat.db`), tidak dikirim ke mana pun.
+- Pembaca notifikasi berjalan sebagai **foreground service** dan ada layanan penjaga (`KeepAliveService`) yang pasang ulang saat kartu aplikasi di-swipe.
+- **Penting:** jangan pakai tombol **Force stop** di Settings — Android membekukan aplikasi sampai dibuka manual lagi, tidak bisa diakali aplikasi mana pun. Cukup swipe biasa.
+- Di tab **Suara** ada tombol **“Izinkan background”** untuk mematikan *Battery optimization*. Di HP Infinix/Transsion juga aktifkan **Auto-start** (Keamanan → Auto-start).
+- Setelah HP restart, `BootReceiver` otomatis menyalakan layanan penjaga, memasang ulang alarm, dan mengikat ulang listener notifikasi.
+- Pengingat bisa diulang tiap hari: aktifkan chip **“Ulangi tiap hari”** di dialog pengingat, atau `--repeat daily` lewat CLI. Setelah bunyi, jadwalnya otomatis bergeser ke hari berikutnya.
+- Suara TTS diberi jeda ~0,9 detik (notifikasi) / ~1,2 detik (pengingat) agar tidak bertabrakan dengan bunyi notifikasi.
+- Saat musik diputar, **default: musik dijeda sebentar** saat TTS bicara lalu lanjut lagi. Kalau ingin musik hanya mengecil volumenya, matikan “Jeda musik saat TTS” di tab **Suara** atau pakai CLI `tts music duck`.
+- Kalau notifikasi tidak dibacakan, cek logcat: ada pesan `TTS dilewati: pkg=... filter=...` yang menjelaskan alasannya (misal karena filter WhatsApp).
+- Pengingat dipasang ulang otomatis setelah HP dinyalakan ulang (`BOOT_COMPLETED`) dan setiap aplikasi dibuka.
+- Versi: AGP 8.13.0, Gradle 8.13, Kotlin 2.2.21, KSP 2.2.21-2.0.5, Compose BOM 2025.06.00, Room 2.7.1.
