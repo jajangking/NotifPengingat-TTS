@@ -185,19 +185,32 @@ object NotificationSpeaker {
         } else {
             AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK
         }
-        val request = AudioFocusRequest.Builder(gain)
-            .setAudioAttributes(attributes)
-            .setOnAudioFocusChangeListener { }
-            .build()
-        focusRequest = request
-        val focusResult = audioManager.requestAudioFocus(request)
-        Log.i(TAG, "audioFocus gain=$gain result=$focusResult")
-
-        activeUtterances++
+        synchronized(this) {
+            // Minta focus sekali per sesi. Kalau masih ada suara lain, jangan menumpuk.
+            if (activeUtterances == 0 && focusRequest == null) {
+                val request = AudioFocusRequest.Builder(gain)
+                    .setAudioAttributes(attributes)
+                    .setOnAudioFocusChangeListener { }
+                    .build()
+                focusRequest = request
+                val focusResult = audioManager.requestAudioFocus(request)
+                Log.i(TAG, "audioFocus gain=$gain result=$focusResult")
+            }
+            activeUtterances++
+        }
         val params = Bundle()
         val utteranceId = "notif-${System.currentTimeMillis()}-${activeUtterances}"
         utterances[utteranceId] = Utterance(text, 0)
         instance.speak(text, TextToSpeech.QUEUE_ADD, params, utteranceId)
+
+        // Watchdog: kalau mesin TTS mati tanpa mengirim onDone/onError,
+        // focus tetap dilepas supaya musik naik lagi volumenya.
+        val timeoutMs = maxOf(4_000L, text.length * 90L + 2_000L)
+        handler.postDelayed({
+            synchronized(this) {
+                if (utterances.remove(utteranceId) != null) utteranceFinished()
+            }
+        }, timeoutMs)
     }
 
     private fun utteranceFinished() {

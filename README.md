@@ -66,7 +66,7 @@ Perintah yang tersedia:
 | `tts filter whatsapp` | Kembali ke WhatsApp saja |
 | `tts filter add --package com.whatsapp` | Tambah package yang boleh dibacakan |
 | `tts filter list` | Lihat daftar package |
-| `tts music pause\|duck` | Musik dijeda / cuma dikecilkan saat TTS |
+| `tts music pause\|duck` | Musik dijeda / **ducking (default)** saat TTS |
 | `tts lang id\|all` | Filter suara Indonesia / semua bahasa |
 | `tts voice list` | Daftar suara (sesuai filter bahasa) |
 | `tts voice set --name NAMA` | Pilih suara |
@@ -84,7 +84,8 @@ Perintah yang tersedia:
 - Setelah HP restart, `BootReceiver` otomatis menyalakan layanan penjaga, memasang ulang alarm, dan mengikat ulang listener notifikasi.
 - Pengingat bisa diulang tiap hari: aktifkan chip **“Ulangi tiap hari”** di dialog pengingat, atau `--repeat daily` lewat CLI. Setelah bunyi, jadwalnya otomatis bergeser ke hari berikutnya.
 - Suara TTS diberi jeda ~0,9 detik (notifikasi) / ~1,2 detik (pengingat) agar tidak bertabrakan dengan bunyi notifikasi.
-- Saat musik diputar, **default: musik dijeda sebentar** saat TTS bicara lalu lanjut lagi. Kalau ingin musik hanya mengecil volumenya, matikan “Jeda musik saat TTS” di tab **Suara** atau pakai CLI `tts music duck`.
+- Saat musik diputar, **default: ducking** — musik tetap jalan, volumenya diturunkan saat TTS bicara lalu naik lagi setelah selesai. Ada *watchdog* untuk memastikan audio focus dilepas walau mesin TTS error.
+- Kalau ingin musik benar-benar dijeda, aktifkan “Jeda musik (bukan ducking)” di tab **Suara** atau pakai CLI `tts music pause`.
 - Kalau notifikasi tidak dibacakan, cek logcat: ada pesan `TTS dilewati: pkg=... filter=...` yang menjelaskan alasannya (misal karena filter WhatsApp).
 - Pengingat dipasang ulang otomatis setelah HP dinyalakan ulang (`BOOT_COMPLETED`) dan setiap aplikasi dibuka.
 - Versi: AGP 8.13.0, Gradle 8.13, Kotlin 2.2.21, KSP 2.2.21-2.0.5, Compose BOM 2025.06.00, Room 2.7.1.

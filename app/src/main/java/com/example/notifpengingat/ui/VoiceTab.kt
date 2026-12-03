@@ -133,9 +133,9 @@ fun VoiceTab(viewModel: AppViewModel, modifier: Modifier = Modifier) {
                 Spacer(Modifier.height(12.dp))
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
-                        Text("Jeda musik saat TTS", style = MaterialTheme.typography.bodyLarge)
+                        Text("Jeda musik (bukan ducking)", style = MaterialTheme.typography.bodyLarge)
                         Text(
-                            "Musik berhenti sebentar agar suara jelas",
+                            "Matikan = musik tetap jalan, volume diturunkan saat TTS",
                             style = MaterialTheme.typography.bodySmall,
                         )
                     }

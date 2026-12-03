@@ -54,9 +54,9 @@ object AppSettings {
         prefs(context).edit().putString(KEY_TTS_VOICE_NAME, name).apply()
     }
 
-    /** true = musik dijeda saat TTS (paling jelas); false = musik cuma dikecilkan. */
+    /** false = musik cuma dikecilkan (duck) dan lanjut jalan; true = musik dijeda. */
     fun ttsPauseMusic(context: Context): Boolean =
-        prefs(context).getBoolean(KEY_TTS_PAUSE_MUSIC, true)
+        prefs(context).getBoolean(KEY_TTS_PAUSE_MUSIC, false)
 
     fun setTtsPauseMusic(context: Context, enabled: Boolean) {
         prefs(context).edit().putBoolean(KEY_TTS_PAUSE_MUSIC, enabled).apply()
