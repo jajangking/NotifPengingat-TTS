@@ -74,6 +74,23 @@ Perintah yang tersedia:
 | `tts status` | Cek mesin TTS, suara, & filter |
 | `tts test --text "Halo"` | Uji membacakan teks |
 
+## Audit background (Infinix/Transsion, Android 16)
+
+Dua lapisan yang mem-blokir aplikasi saat ditutup:
+
+1. **AppOps audio** (`TAKE_AUDIO_FOCUS`, `CONTROL_AUDIO`, `CONTROL_AUDIO_PARTIAL` = `foreground`) → Google TTS di-mute saat background:
+   ```
+   AS.AudioService: AudioHardening background playback would be muted for com.google.android.tts
+   ```
+2. **Cached/Binder apps freezer** (`cached_apps_freezer=device_default`) → UID dibekukan:
+   ```
+   Usf_Hiber/hiber: idleUids: uid=... pkgName=com.example.notifpengingat
+   ```
+   Akibatnya `onNotificationPosted()` tidak dipanggil sampai aplikasi dibuka. Setelah
+   `settings put global cached_apps_freezer disabled`, notifikasi langsung dibacakan tanpa membuka aplikasi.
+
+Keduanya sudah dilakukan otomatis oleh `fix-background.sh`.
+
 ## Troubleshooting: TTS tidak bersuara saat aplikasi ditutup (Infinix/Transsion, Android 16)
 
 Diuji di **Infinix X6855 / Android 16 / XOS 16.3.0.155SP15**. XOS menambahkan pembatasan audio:

@@ -13,6 +13,11 @@ fi
 PACKAGES=(com.example.notifpengingat com.google.android.tts)
 OPS=(TAKE_AUDIO_FOCUS CONTROL_AUDIO CONTROL_AUDIO_PARTIAL)
 
+# Android 16 / XOS membekukan UID aplikasi yang dianggap idle (cached apps freezer).
+# Ini membuat NotificationListenerService tidak menerima onNotificationPosted
+# sampai aplikasi dibuka. Matikan (atau di Developer options: "Suspend cached apps" = off).
+"${ADB[@]}" shell settings put global cached_apps_freezer disabled || true
+
 echo " Mengizinkan audio latar belakang untuk:"
 for pkg in "${PACKAGES[@]}"; do
   for op in "${OPS[@]}"; do
