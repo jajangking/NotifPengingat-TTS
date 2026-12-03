@@ -74,6 +74,32 @@ Perintah yang tersedia:
 | `tts status` | Cek mesin TTS, suara, & filter |
 | `tts test --text "Halo"` | Uji membacakan teks |
 
+## Troubleshooting: TTS tidak bersuara saat aplikasi ditutup (Infinix/Transsion, Android 16)
+
+Diuji di **Infinix X6855 / Android 16 / XOS 16.3.0.155SP15**. XOS menambahkan pembatasan audio:
+
+```
+AS.AudioService: AudioHardening background playback would be muted for com.google.android.tts
+TAKE_AUDIO_FOCUS / CONTROL_AUDIO: foreground
+```
+
+Solusinya (cukup sekali, tidak perlu root):
+
+```bash
+cd ~/NotifPengingat
+./fix-background.sh 10.162.164.253:39147   # ganti dengan alamat adb Anda
+```
+
+Lalu di HP:
+- **Phone Master → Toolbox → Auto-start management** → aktifkan aplikasi ini.
+- **Phone Master → menu → Settings → Protected apps** → tambahkan aplikasi ini.
+- **Settings → Battery → Power Saving Management** → matikan untuk aplikasi ini.
+- Jangan pakai tombol **Force stop** (Android membekukan aplikasi sampai dibuka manual).
+
+Setelah itu notifikasi WhatsApp dibacakan walau aplikasi ditutup/minimize.
+
+Referensi: [Transsion/Infinix background kill](https://www.olle.tech/messagealarm/blog/infinix-tecno-notifications-only-when-opened), [NotificationListenerService docs](https://developer.android.com/reference/android/service/notification/NotificationListenerService), [Foreground service behaviour](https://github.com/invertase/notifee/issues/958).
+
 ## Catatan
 
 - Isi notifikasi yang terbaca tergantung apa yang dikirim aplikasi pengirim di `Notification.extras`. Beberapa aplikasi menyembunyikan teks tertentu atau mengirim notifikasi tanpa judul.
