@@ -10,6 +10,7 @@ import com.example.notifpengingat.ui.AppViewModel
 import com.example.notifpengingat.ui.AppViewModelFactory
 import com.example.notifpengingat.ui.MainScreen
 import com.example.notifpengingat.ui.NotifPengingatTheme
+import com.example.notifpengingat.util.HeartbeatScheduler
 import com.example.notifpengingat.util.NotificationSpeaker
 
 class MainActivity : ComponentActivity() {
@@ -20,6 +21,7 @@ class MainActivity : ComponentActivity() {
         // Panaskan mesin TTS & layanan penjaga sejak aplikasi dibuka.
         NotificationSpeaker.prepare(applicationContext) { }
         KeepAliveService.start(this)
+        HeartbeatScheduler.schedule(this)
 
         val startTab = if (intent.getStringExtra(Notifier.EXTRA_OPEN_TAB) == Notifier.TAB_REMINDER) 1 else 0
 

@@ -55,6 +55,7 @@ Perintah yang tersedia:
 | Perintah | Fungsi |
 | --- | --- |
 | `help` | Daftar perintah |
+| `heartbeat on\|off\|status\|now` | Alarm denyut 30 detik (default aktif) / matikan / cek / picu manual |
 | `status` | Status izin, jumlah notifikasi & pengingat |
 | `notif list [n]` / `notif clear` | Lihat / hapus notifikasi tersimpan |
 | `reminder list` | Lihat pengingat |
@@ -76,20 +77,39 @@ Perintah yang tersedia:
 
 ## Audit background (Infinix/Transsion, Android 16)
 
-Dua lapisan yang mem-blokir aplikasi saat ditutup:
+Ada dua lapisan yang mem-blokir aplikasi saat ditutup:
 
 1. **AppOps audio** (`TAKE_AUDIO_FOCUS`, `CONTROL_AUDIO`, `CONTROL_AUDIO_PARTIAL` = `foreground`) → Google TTS di-mute saat background:
    ```
    AS.AudioService: AudioHardening background playback would be muted for com.google.android.tts
    ```
-2. **Cached/Binder apps freezer** (`cached_apps_freezer=device_default`) → UID dibekukan:
+   `fix-background.sh` mengubah AppOps ini menjadi `allow`.
+2. **XOS Hiber freeze** (bukan sekadar AOSP cached-apps freezer). XOS membekukan UID di level cgroup:
    ```
-   Usf_Hiber/hiber: idleUids: uid=... pkgName=com.example.notifpengingat
+   /sys/fs/cgroup/apps/uid_10176/cgroup.freeze = 1
+   Usf_Hiber/stateManager: freeze uid: 10176 com.example.notifpengingat
    ```
-   Akibatnya `onNotificationPosted()` tidak dipanggil sampai aplikasi dibuka. Setelah
-   `settings put global cached_apps_freezer disabled`, notifikasi langsung dibacakan tanpa membuka aplikasi.
+   Selama beku, `onNotificationPosted()`, timer, dan log aplikasi tidak jalan. Yang aneh:
+   `dumpsys activity` tetap melaporkan `isFrozen=false` dan status proses `S`, jadi ini bukan
+   freezer AOSP biasa. `settings put global cached_apps_freezer disabled` **tidak cukup**;
+   XOS Hiber (`ro.tran.hiber.support=1`) tetap membekukan.
 
-Keduanya sudah dilakukan otomatis oleh `fix-background.sh`.
+Mengunci kartu di Recents dan menambahkan aplikasi ke **Protected apps** Phone Master
+**tidak mencegah Hiber freeze**. Lock Recents hanya mencegah kartu ter-swipe; Protected apps
+tidak masuk whitelist Hiber. Tanpa root, Hiber tidak bisa dimatikan
+(`persist.sys.tran.hiber.*` tidak bisa diubah, service `hiber` tidak bisa dikendalikan).
+
+### Workaround: alarm denyut (heartbeat)
+
+Karena alarm XOS **membangunkan** aplikasi yang beku (`reason:alarmClock`), aplikasi memasang:
+
+- **heartbeat tiap 30 detik** — membangunkan proses, memanggil `activeNotifications`,
+  menyimpan notifikasi baru, lalu membacakannya lewat TTS;
+- **watchdog tiap 5 menit** — memulihkan rantai heartbeat kalau satu alarm gagal terkirim.
+
+Heartbeat **aktif secara default**. Delay baca maksimal sekitar 30 detik saat aplikasi beku.
+Kalau ingin menghemat baterai, matikan lewat CLI `heartbeat off` (konsekuensinya notifikasi
+baru tidak dibacakan sampai aplikasi dibuka). Cek status dengan `heartbeat status`.
 
 ## Troubleshooting: TTS tidak bersuara saat aplikasi ditutup (Infinix/Transsion, Android 16)
 
@@ -112,8 +132,12 @@ Lalu di HP:
 - **Phone Master → menu → Settings → Protected apps** → tambahkan aplikasi ini.
 - **Settings → Battery → Power Saving Management** → matikan untuk aplikasi ini.
 - Jangan pakai tombol **Force stop** (Android membekukan aplikasi sampai dibuka manual).
+- (Opsional) kunci kartu aplikasi di **Recents** dengan ikon gembok supaya tidak ter-swipe.
 
-Setelah itu notifikasi WhatsApp dibacakan walau aplikasi ditutup/minimize.
+Setelah itu notifikasi WhatsApp dibacakan walau aplikasi ditutup/minimize. Karena Hiber tetap
+membekukan proses, suara bisa tertunda sampai alarm heartbeat berikutnya (maksimal ~30 detik).
+Kalau notifikasi sama sekali tidak dibacakan saat aplikasi beku, cek `heartbeat status` lewat CLI
+dan pastikan heartbeat `true`.
 
 Referensi: [Transsion/Infinix background kill](https://www.olle.tech/messagealarm/blog/infinix-tecno-notifications-only-when-opened), [NotificationListenerService docs](https://developer.android.com/reference/android/service/notification/NotificationListenerService), [Foreground service behaviour](https://github.com/invertase/notifee/issues/958).
 
@@ -122,7 +146,8 @@ Referensi: [Transsion/Infinix background kill](https://www.olle.tech/messagealar
 - Isi notifikasi yang terbaca tergantung apa yang dikirim aplikasi pengirim di `Notification.extras`. Beberapa aplikasi menyembunyikan teks tertentu atau mengirim notifikasi tanpa judul.
 - Data notifikasi dan pengingat hanya disimpan lokal di perangkat (`notif-pengingat.db`), tidak dikirim ke mana pun.
 - Pembaca notifikasi berjalan sebagai **foreground service** dan ada layanan penjaga (`KeepAliveService`) yang pasang ulang saat kartu aplikasi di-swipe.
-- **Penting:** jangan pakai tombol **Force stop** di Settings — Android membekukan aplikasi sampai dibuka manual lagi, tidak bisa diakali aplikasi mana pun. Cukup swipe biasa.
+- **Penting:** jangan pakai tombol **Force stop** di Settings — Android membekukan aplikasi sampai dibuka manual lagi, tidak bisa diakali aplikasi mana pun. Swipe biasa masih bisa membunuh task, tetapi alarm heartbeat + layanan penjaga akan menjadwalkan ulang; untuk hasil paling stabil, kunci kartu di Recents.
+- Heartbeat bangun tiap 30 detik saat aplikasi beku. Ini trade-off baterai vs. kecepatan baca; bisa dimatikan dengan `heartbeat off`.
 - Di tab **Suara** ada tombol **“Izinkan background”** untuk mematikan *Battery optimization*. Di HP Infinix/Transsion juga aktifkan **Auto-start** (Keamanan → Auto-start).
 - Setelah HP restart, `BootReceiver` otomatis menyalakan layanan penjaga, memasang ulang alarm, dan mengikat ulang listener notifikasi.
 - Pengingat bisa diulang tiap hari: aktifkan chip **“Ulangi tiap hari”** di dialog pengingat, atau `--repeat daily` lewat CLI. Setelah bunyi, jadwalnya otomatis bergeser ke hari berikutnya.

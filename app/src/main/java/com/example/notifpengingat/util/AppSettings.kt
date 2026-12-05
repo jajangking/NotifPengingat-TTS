@@ -16,6 +16,7 @@ object AppSettings {
     private const val KEY_TTS_VOICE_NAME = "tts_voice_name"
     private const val KEY_TTS_LANG_FILTER = "tts_lang_filter"
     private const val KEY_TTS_PAUSE_MUSIC = "tts_pause_music"
+    private const val KEY_HEARTBEAT_ENABLED = "heartbeat_enabled"
 
     private val WHATSAPP_PACKAGES = setOf("com.whatsapp", "com.whatsapp.w4b")
 
@@ -60,6 +61,17 @@ object AppSettings {
 
     fun setTtsPauseMusic(context: Context, enabled: Boolean) {
         prefs(context).edit().putBoolean(KEY_TTS_PAUSE_MUSIC, enabled).apply()
+    }
+
+    /**
+     * Alarm denyut untuk membangunkan proses yang dibekukan XOS.
+     * Default aktif supaya notifikasi tetap terbaca saat aplikasi di latar belakang.
+     */
+    fun heartbeatEnabled(context: Context): Boolean =
+        prefs(context).getBoolean(KEY_HEARTBEAT_ENABLED, true)
+
+    fun setHeartbeatEnabled(context: Context, enabled: Boolean) {
+        prefs(context).edit().putBoolean(KEY_HEARTBEAT_ENABLED, enabled).apply()
     }
 
     /** Kalau true, daftar suara hanya menampilkan bahasa Indonesia (id). */

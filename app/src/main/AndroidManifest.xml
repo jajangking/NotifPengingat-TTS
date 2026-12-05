@@ -44,6 +44,10 @@
             android:name=".ReminderReceiver"
             android:exported="false" />
 
+        <receiver
+            android:name=".HeartbeatReceiver"
+            android:exported="false" />
+
         <!-- CLI lokal untuk debug: aktif hanya di build debug (lihat CliReceiver). -->
         <receiver
             android:name=".CliReceiver"

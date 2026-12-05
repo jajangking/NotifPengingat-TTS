@@ -8,6 +8,7 @@ import android.os.Build
 import android.service.notification.NotificationListenerService
 import com.example.notifpengingat.data.AppRepository
 import com.example.notifpengingat.util.AlarmScheduler
+import com.example.notifpengingat.util.HeartbeatScheduler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -25,6 +26,7 @@ class BootReceiver : BroadcastReceiver() {
         if (intent.action !in actions) return
 
         KeepAliveService.start(context)
+        HeartbeatScheduler.schedule(context)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
             NotificationListenerService.requestRebind(
                 ComponentName(context, NotificationReaderService::class.java),

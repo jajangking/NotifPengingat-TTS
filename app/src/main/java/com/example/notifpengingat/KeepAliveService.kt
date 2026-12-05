@@ -9,6 +9,7 @@ import android.content.pm.ServiceInfo
 import android.os.Build
 import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
+import com.example.notifpengingat.util.HeartbeatScheduler
 
 /**
  * Layanan penjaga: menjaga proses tetap hidup supaya NotificationListenerService
@@ -18,6 +19,7 @@ class KeepAliveService : Service() {
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         startAsForeground()
+        HeartbeatScheduler.schedule(this)
         return START_STICKY
     }
 
@@ -27,6 +29,7 @@ class KeepAliveService : Service() {
         // Dipanggil saat kartu aplikasi di-swipe. Pasang ulang layanan.
         val restart = Intent(applicationContext, KeepAliveService::class.java)
         ContextCompat.startForegroundService(applicationContext, restart)
+        HeartbeatScheduler.schedule(applicationContext)
         super.onTaskRemoved(rootIntent)
     }
 

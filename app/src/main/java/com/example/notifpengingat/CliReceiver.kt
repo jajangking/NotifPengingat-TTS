@@ -13,6 +13,7 @@ import com.example.notifpengingat.data.AppRepository
 import com.example.notifpengingat.data.ReminderEntity
 import com.example.notifpengingat.util.AlarmScheduler
 import com.example.notifpengingat.util.AppSettings
+import com.example.notifpengingat.util.HeartbeatScheduler
 import com.example.notifpengingat.util.NotificationSpeaker
 import com.example.notifpengingat.util.Permissions
 import com.example.notifpengingat.util.ReminderAnnouncer
@@ -74,6 +75,7 @@ class CliReceiver : BroadcastReceiver() {
         when (parts[0].lowercase()) {
             "help" -> log(
                 "CMD: help | status | notif list [n] | notif clear | " +
+                    "heartbeat on|off|status|now | " +
                     "reminder list | reminder add --title X [--note Y] [--repeat daily] " +
                     "(--time 19.00 | --in DETIK | --at MILLIS) | " +
                     "reminder fire ID | reminder delete ID | " +
@@ -113,12 +115,17 @@ class CliReceiver : BroadcastReceiver() {
                     }
                 }
 
+                "poll" -> log(
+                    NotificationReaderService.instance?.debugPollNow()
+                        ?: "poll: layanan pembaca notifikasi belum berjalan",
+                )
+
                 "clear" -> {
                     repo.clearNotifications()
                     log("notif: dihapus semua")
                 }
 
-                else -> log("CMD: notif list [n] | notif clear")
+                else -> log("CMD: notif list [n] | notif poll | notif clear")
             }
 
             "reminder" -> when (parts.getOrNull(1)?.lowercase()) {
@@ -330,6 +337,36 @@ class CliReceiver : BroadcastReceiver() {
                 }
 
                 else -> log("CMD: tts on | tts off | tts headset on|off | tts status | tts test --text ...")
+            }
+
+            "heartbeat" -> when (parts.getOrNull(1)?.lowercase()) {
+                "on" -> {
+                    AppSettings.setHeartbeatEnabled(context, true)
+                    HeartbeatScheduler.schedule(context)
+                    log("heartbeat: ON (interval ${HeartbeatScheduler.INTERVAL_MS / 1000} detik)")
+                }
+
+                "off" -> {
+                    AppSettings.setHeartbeatEnabled(context, false)
+                    HeartbeatScheduler.cancel(context)
+                    log("heartbeat: OFF")
+                }
+
+                "now" -> {
+                    context.sendBroadcast(
+                        Intent(context, HeartbeatReceiver::class.java)
+                            .setAction(HeartbeatReceiver.ACTION),
+                    )
+                    log("heartbeat: broadcast dikirim")
+                }
+
+                "status" -> log(
+                    "heartbeat=${AppSettings.heartbeatEnabled(context)} " +
+                        "interval=${HeartbeatScheduler.INTERVAL_MS / 1000}s " +
+                        "listener=${NotificationReaderService.instance != null}",
+                )
+
+                else -> log("CMD: heartbeat on|off|status|now")
             }
 
             else -> log("Perintah tidak dikenal: $command. Ketik help.")
